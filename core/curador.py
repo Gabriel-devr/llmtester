@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from selenium.common.exceptions import NoSuchElementException
 
-from core.alvo import acao_da_chamada, fingerprint_do_localizador
+from core.alvo import acao_da_chamada, compativel_com_acao, fingerprint_do_localizador
 from core.dom_capture import capture_candidates, capture_fingerprint, seletor_candidatos
 from core.interceptor import CallSite, FindFailure, Interceptor
 from core.llm_client import LLMClient
@@ -83,7 +83,11 @@ class Curador:
             return elemento
 
         esperado = fingerprint_do_localizador(falha.by, falha.value)
-        candidatos = capture_candidates(driver, seletor_candidatos(esperado["tag"] if esperado else None))
+        acao = acao_da_chamada(falha.call_site)
+        candidatos = [
+            c for c in capture_candidates(driver, seletor_candidatos(esperado["tag"] if esperado else None))
+            if compativel_com_acao(acao, c[0])
+        ]
 
         if esperado is not None:
             melhor = melhor_candidato(esperado, candidatos)
@@ -93,7 +97,7 @@ class Curador:
                     return self._concluir(driver, falha, melhor.elemento, "similaridade", confianca)
 
         elemento = curar_com_llm(
-            self.llm_client, self.contexto, falha.by, falha.value, acao_da_chamada(falha.call_site), candidatos,
+            self.llm_client, self.contexto, falha.by, falha.value, acao, candidatos,
         )
         if elemento is not None:
             return self._concluir(driver, falha, elemento, "llm", None)

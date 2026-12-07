@@ -1,6 +1,7 @@
 import re
 
-_SELETOR_CANDIDATOS = "input, button, a, select, textarea, [role]"
+# input hidden fica de fora: nao e o que um teste manipula (e ruido, como __VIEWSTATE)
+_SELETOR_CANDIDATOS = "input:not([type='hidden']), button, a, select, textarea, [role]"
 _TAGS_PADRAO = {"input", "button", "a", "select", "textarea"}
 
 # via JavaScript: find_elements + get_attribute seriam uma ida e volta ao navegador por atributo

@@ -27,6 +27,12 @@ O Groq e o Gemini têm plano gratuito. Defina no terminal:
 $env:GROQ_API_KEY = "sua-chave"      # ou GEMINI_API_KEY
 ```
 
+Se o Gemini responder `404 ... model ... not found`, o modelo padrão saiu do ar para a
+sua chave. Escolha outro com `$env:GEMINI_MODEL = "nome-do-modelo"`.
+
+Cuidado ao compartilhar prints ou logs do terminal: esse comando mostra a chave.
+Se ela vazar, revogue e crie outra.
+
 **3. Rode o seu script pelo Curador.** Dentro da pasta do projeto:
 
 ```bash
@@ -86,9 +92,14 @@ python -m core --contexto "Login no SIGAA da UFBA" seu_script.py
 - **Só cobre `find_element`** (um elemento), não `find_elements`.
 - **Não serve para testes que verificam ausência.** Um teste que afirma que algo
   *não existe* pode ser curado para outro elemento.
-- **Só troca localizadores escritos como texto**, como `By.ID, "username"`. Os que
-  estão em variáveis ou montados com f-strings aparecem na saída como "aplicar
-  manualmente".
+- **Só troca localizadores escritos como texto**, como `By.ID, "username"` ou
+  `'id', 'username'` (o tipo também pode ser texto, e o estilo do seu código é
+  mantido). Os que estão em variáveis ou montados com f-strings aparecem na saída
+  como "aplicar manualmente".
+- **Ignora campos `hidden` e elementos que não aceitam a ação.** Se o seu script faz
+  `clear()` ou `send_keys()`, radios, checkboxes, botões e links não são candidatos.
+- **Um localizador só com `id` quase sempre depende da LLM**, porque a semelhança
+  sozinha tem pouca informação para decidir.
 - **Sem chave de LLM, só cura o que a semelhança resolve com segurança.**
 
 ## Privacidade

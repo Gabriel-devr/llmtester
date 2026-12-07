@@ -132,6 +132,24 @@ def fingerprint_do_localizador(by: str, value: str) -> dict | None:
     return alvo if alvo["conhecidos"] else None
 
 
+_TYPES_SEM_DIGITACAO = {"radio", "checkbox", "button", "submit", "reset", "image", "file", "range", "color"}
+
+
+def compativel_com_acao(acao: str | None, fingerprint: dict) -> bool:
+    """False se o elemento nao suporta a acao (ex.: clear/send_keys em radio, botao ou link).
+    Acao desconhecida ou tag fora do padrao: nao rejeita."""
+    if acao not in ("send_keys", "clear"):
+        return True
+    tag = fingerprint.get("tag")
+    if tag in ("button", "a"):
+        return False
+    if tag == "input" and (fingerprint.get("type") or "text").lower() in _TYPES_SEM_DIGITACAO:
+        return False
+    if tag == "select" and acao == "clear":
+        return False
+    return True
+
+
 def acao_da_chamada(call_site) -> str | None:
     if call_site is None:
         return None

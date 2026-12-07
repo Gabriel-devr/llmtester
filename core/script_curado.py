@@ -27,8 +27,10 @@ class ResultadoScript:
 
 
 def _padrao(antigo: tuple[str, str]):
+    # aceita By.XPATH, "..." e tambem a forma em texto: 'xpath', "..."
     nome = _NOME_DO_BY[antigo[0]]
-    return re.compile(r"By\.%s(?P<sep>\s*,\s*)(?P<q>[\"'])%s(?P=q)" % (nome, re.escape(antigo[1])))
+    chave = r"(?:By\.%s|(?P<kq>[\"'])%s(?P=kq))" % (nome, re.escape(antigo[0]))
+    return re.compile(r"(?P<chave>%s)(?P<sep>\s*,\s*)(?P<q>[\"'])%s(?P=q)" % (chave, re.escape(antigo[1])))
 
 
 def _literal(valor: str, preferida: str) -> str | None:
@@ -60,7 +62,11 @@ def _trocar(linhas: list[str], evento) -> str | None:
     literal = _literal(evento.novo[1], achado.group("q"))
     if literal is None:
         return "valor novo tem aspas ou barras"
-    novo = f"By.{_NOME_DO_BY[evento.novo[0]]}{achado.group('sep')}{literal}"
+    if achado.group("kq"):  # o script usa o tipo como texto: manter o estilo, sem exigir import de By
+        chave = f"{achado.group('kq')}{evento.novo[0]}{achado.group('kq')}"
+    else:
+        chave = f"By.{_NOME_DO_BY[evento.novo[0]]}"
+    novo = f"{chave}{achado.group('sep')}{literal}"
     linhas[i] = linhas[i][:achado.start()] + novo + linhas[i][achado.end():]
     return None
 

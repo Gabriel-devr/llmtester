@@ -5,7 +5,9 @@ import json
 from core.llm_client import LLMClient
 
 def _montar_prompt(contexto: "str | None", by: str, value: str, acao: "str | None", candidatos: list[dict]) -> str:
-    candidatos_texto = json.dumps(candidatos, indent=2, ensure_ascii=False)
+    # o numero vai dentro de cada item: a LLM copia em vez de contar posicoes na lista
+    numerados = [{"indice": i, **fp} for i, fp in enumerate(candidatos)]
+    candidatos_texto = json.dumps(numerados, indent=2, ensure_ascii=False)
     contexto_texto = contexto or "(nenhum contexto adicional fornecido)"
     acao_texto = acao or "desconhecida"
 
@@ -16,8 +18,9 @@ def _montar_prompt(contexto: "str | None", by: str, value: str, acao: "str | Non
     Localizador que falhou: {by} = {value!r}
     Ação que o teste faz com o elemento: {acao_texto}
 
-    Fingerprints dos candidatos encontrados na página atual: {candidatos_texto}
+    Candidatos encontrados na página atual (cada um tem o seu campo "indice"): {candidatos_texto}
 
+    Use exatamente o valor do campo "indice" do candidato escolhido; não conte posições na lista.
     Responda APENAS com um JSON no formato:
     {{"indice":<numero do candidato correto, ou null se nenhum servir>,"justificativa":"<uma frase curta>"}}
 """
@@ -32,7 +35,7 @@ def curar(llm_client: "LLMClient | None", contexto: "str | None", by: str, value
         texto = (llm_client(_montar_prompt(contexto, by, value, acao, fingerprints)) or "").strip()
         dados = json.loads(texto[texto.find("{"):texto.rfind("}") + 1])
         indice = dados.get("indice")
-        if indice is None or not (0 <= indice < len(candidatos)):
+        if isinstance(indice, bool) or not isinstance(indice, int) or not (0 <= indice < len(candidatos)):
             return None
         print(f" [llm] escolheu candidato {indice}: {dados.get('justificativa', '')}")
         return candidatos[indice][1]
