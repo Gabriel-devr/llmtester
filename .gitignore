@@ -39,5 +39,6 @@ Thumbs.db
 # Saidas do Curador e dos testes
 *_curado.py
 !core/script_curado.py
+curador_relatorio/
 downloads_ementas/
 testes/

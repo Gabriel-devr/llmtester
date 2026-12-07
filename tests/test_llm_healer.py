@@ -37,6 +37,13 @@ def test_o_prompt_leva_localizador_acao_e_contexto(candidatos):
     assert "chave_x" in visto["p"] and "send_keys" in visto["p"] and "Consulta de nota" in visto["p"]
 
 
+def test_entrega_a_justificativa_quando_pedida(candidatos):
+    info = {}
+    llm = lambda p: json.dumps({"indice": 0, "justificativa": "o id lembra o antigo"})
+    curar(llm, None, "id", "x", None, candidatos, info)
+    assert info == {"justificativa": "o id lembra o antigo"}
+
+
 def test_aceita_json_cercado_de_texto(candidatos):
     llm = lambda p: 'Claro! ```json\n{"indice": 1, "justificativa": "ok"}\n```'
     assert curar(llm, None, "id", "x", None, candidatos) is candidatos[1][1]

@@ -25,7 +25,9 @@ def _montar_prompt(contexto: "str | None", by: str, value: str, acao: "str | Non
     {{"indice":<numero do candidato correto, ou null se nenhum servir>,"justificativa":"<uma frase curta>"}}
 """
 
-def curar(llm_client: "LLMClient | None", contexto: "str | None", by: str, value: str, acao: "str | None", candidatos: list[tuple[dict, object]]):
+def curar(llm_client: "LLMClient | None", contexto: "str | None", by: str, value: str, acao: "str | None",
+          candidatos: list[tuple[dict, object]], info: "dict | None" = None):
+    """Devolve o elemento escolhido (ou None). Se `info` for dado, recebe a "justificativa" da LLM."""
 
     if llm_client is None or not candidatos:
         return None
@@ -37,7 +39,10 @@ def curar(llm_client: "LLMClient | None", contexto: "str | None", by: str, value
         indice = dados.get("indice")
         if isinstance(indice, bool) or not isinstance(indice, int) or not (0 <= indice < len(candidatos)):
             return None
-        print(f" [llm] escolheu candidato {indice}: {dados.get('justificativa', '')}")
+        justificativa = str(dados.get("justificativa") or "")
+        print(f" [llm] escolheu candidato {indice}: {justificativa}")
+        if info is not None:
+            info["justificativa"] = justificativa
         return candidatos[indice][1]
     except Exception as erro:
         print(f' [llm] falhou ao consultar a LLM: {erro}')

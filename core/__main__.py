@@ -31,6 +31,9 @@ def main() -> None:
     parser.add_argument("--llm", choices=["groq", "gemini"], help="padrao: a que tiver chave no ambiente")
     parser.add_argument("--limiar", type=float, default=0.6, help="confianca minima para dispensar a LLM (padrao 0.6)")
     parser.add_argument("--sem-script-curado", action="store_true", help="nao gerar o arquivo *_curado.py")
+    parser.add_argument("--relatorio", default="curador_relatorio", metavar="PASTA",
+                        help="pasta do relatorio (HTML, JSON e patch); padrao: curador_relatorio")
+    parser.add_argument("--sem-relatorio", action="store_true", help="nao gerar o relatorio")
     parser.add_argument("argumentos", nargs=argparse.REMAINDER, help="argumentos repassados ao script")
     ns = parser.parse_args()
 
@@ -46,6 +49,7 @@ def main() -> None:
         contexto=ns.contexto,
         limiar_confianca=ns.limiar,
         gerar_script_curado=not ns.sem_script_curado,
+        pasta_relatorio=None if ns.sem_relatorio else ns.relatorio,
     )
     try:
         with curador:

@@ -3,6 +3,7 @@ Gera uma copia do script de teste com os localizadores curados, sem
 alterar o original (teste.py -> teste_curado.py).
 """
 
+import difflib
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -16,6 +17,8 @@ _NOME_DO_BY = {v: k for k, v in vars(By).items() if k.isupper() and isinstance(v
 class ResultadoScript:
     gerados: dict = field(default_factory=dict)
     pendentes: list = field(default_factory=list)
+    aplicados: list = field(default_factory=list)  # eventos que de fato foram trocados no arquivo
+    patch: str = ""  # diff unificado (original -> curado), pronto para `git apply`
 
     def linhas(self) -> list[str]:
         saida = [f"script curado: {caminho} ({n} localizador(es) trocado(s))"
@@ -71,6 +74,22 @@ def _trocar(linhas: list[str], evento) -> str | None:
     return None
 
 
+def _caminho_no_patch(origem: Path) -> str:
+    """Relativo a pasta atual se o script esta dentro dela; senao, so o nome (aplique o patch na pasta do script)."""
+    try:
+        return origem.resolve().relative_to(Path.cwd().resolve()).as_posix()
+    except ValueError:
+        return origem.name
+
+
+def _diff(origem: Path, antes: list[str], depois: list[str]) -> str:
+    nome = _caminho_no_patch(origem)
+    saida = []
+    for linha in difflib.unified_diff(antes, depois, f"a/{nome}", f"b/{nome}"):
+        saida.append(linha if linha.endswith("\n") else linha + "\n\\ No newline at end of file\n")
+    return "".join(saida)
+
+
 def gerar_scripts_curados(eventos) -> ResultadoScript:
     resultado = ResultadoScript()
     por_arquivo: dict[Path, dict] = {}
@@ -85,6 +104,7 @@ def gerar_scripts_curados(eventos) -> ResultadoScript:
             resultado.pendentes += [(e, "arquivo de origem indisponivel") for e in unicos.values()]
             continue
         linhas = origem.read_bytes().decode("utf-8").splitlines(keepends=True)
+        originais = list(linhas)
         trocas = 0
         for evento in unicos.values():
             motivo = _trocar(linhas, evento)
@@ -92,8 +112,10 @@ def gerar_scripts_curados(eventos) -> ResultadoScript:
                 resultado.pendentes.append((evento, motivo))
             else:
                 trocas += 1
+                resultado.aplicados.append(evento)
         if trocas:
             destino = origem.with_name(f"{origem.stem}_curado{origem.suffix}")
             destino.write_bytes("".join(linhas).encode("utf-8"))
             resultado.gerados[destino] = trocas
+            resultado.patch += _diff(origem, originais, linhas)
     return resultado

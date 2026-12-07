@@ -22,8 +22,8 @@ VALOR = "valor-de-teste"
 
 
 def _curador(**kwargs):
-    # gerar_script_curado=False: aqui o "script" é este arquivo, e não queremos gravar nada ao lado dele
-    return Curador(verbose=False, gerar_script_curado=False, **kwargs)
+    # sem script curado nem relatorio: aqui o "script" e este arquivo, e nao queremos gravar nada
+    return Curador(verbose=False, gerar_script_curado=False, pasta_relatorio=None, **kwargs)
 
 
 def test_semelhanca_cura_sem_llm(navegador):
@@ -67,8 +67,15 @@ def test_fluxo_completo_gera_script_curado_que_funciona(navegador, tmp_path):
     script.write_text(f"navegador.find_element('xpath', '//*[@id=\"usuario_errado\"]').send_keys('{VALOR}')\n",
                       encoding="utf-8")
 
-    with Curador(verbose=False, llm_client=llm_que_escolhe("username")) as curador:
+    pasta = tmp_path / "relatorio"
+    with Curador(verbose=False, llm_client=llm_que_escolhe("username"), pasta_relatorio=pasta) as curador:
         runpy.run_path(str(script), init_globals={"navegador": navegador}, run_name="__main__")
+
+    # o relatorio traz a evidencia para revisar: o localizador novo, a captura real do campo e o patch
+    relatorio = (pasta / "relatorio.html").read_text(encoding="utf-8")
+    assert "username" in relatorio and "data:image/png;base64," in relatorio
+    assert (pasta / "curas.patch").is_file() and "+navegador.find_element('id', 'username')" in (
+        (pasta / "curas.patch").read_text(encoding="utf-8"))
 
     copia = tmp_path / "automacao_curado.py"
     assert list(curador.script_curado.gerados) == [copia]
