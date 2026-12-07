@@ -148,3 +148,16 @@ def meu_provedor_client(api_key=None) -> LLMClient:
         ...  # chame o seu provedor e devolva o texto da resposta
     return _chamar
 ```
+
+
+## Para quem desenvolve
+
+```bash
+pip install -e ".[dev]"
+pytest                    # rapido e offline (79 testes)
+pytest -m integracao      # usa Chrome e o site publico the-internet.herokuapp.com (precisa de internet)
+```
+
+Os testes de integração só digitam um valor de teste num campo; nenhum faz login. Se o Chrome
+não iniciar, eles são pulados, e `CURADOR_TESTE_CHROME` aponta um `chrome.exe` específico
+(`CURADOR_TESTE_NO_SANDBOX=1` ajuda em containers de CI).
