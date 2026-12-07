@@ -9,8 +9,15 @@ def fingerprint(tag="input", type_=None, text="", label=None, **attrs):
 
 
 class ElementoFalso:
-    def __init__(self, nome: str):
+    def __init__(self, nome: str, captura: str | None = None):
         self.nome = nome
+        self.captura = captura
+
+    @property
+    def screenshot_as_base64(self):
+        if self.captura is None:
+            raise RuntimeError("elemento sem captura")  # como um elemento fora da tela
+        return self.captura
 
     def __repr__(self) -> str:
         return f"<{self.nome}>"

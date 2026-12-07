@@ -55,6 +55,21 @@ o elemento certo e a execução continua. No final, ele grava
 
 Compare o `seu_script_curado.py` com o original. Se estiver certo, passe a usá-lo.
 
+## O relatório
+
+Sempre que há cura, o Curador grava a pasta `curador_relatorio/` (já ignorada pelo git) para você
+revisar sem abrir o código:
+
+- **`relatorio.html`**: um arquivo só, que abre offline. Cada cura mostra o localizador antigo e o
+  novo, a linha do seu script, a **captura do elemento escolhido**, a descrição dele e, quando foi a
+  LLM que decidiu, a justificativa dela.
+- **`relatorio.json`**: os mesmos dados, para outras ferramentas (sem as imagens).
+- **`curas.patch`**: as trocas em formato de diff. Na pasta do script, `git apply caminho/curas.patch`
+  aplica no original, em vez de usar o `_curado.py`.
+
+O relatório pode conter capturas da sua página e o endereço dela. Não o compartilhe se a página tiver
+dados sensíveis.
+
 Se o script estiver espalhado em vários arquivos (por exemplo, páginas em módulos
 separados), você recebe um `_curado.py` para cada arquivo que teve localizador
 curado.
@@ -73,6 +88,8 @@ python -m core --contexto "Login no SIGAA da UFBA" seu_script.py
 | `--llm groq` ou `--llm gemini` | Qual LLM usar. Padrão: a que tiver chave definida. |
 | `--limiar 0.6` | Confiança mínima para dispensar a LLM. |
 | `--sem-script-curado` | Não grava o arquivo `_curado.py`. |
+| `--relatorio PASTA` | Onde gravar o relatório. Padrão: `curador_relatorio`. |
+| `--sem-relatorio` | Não gera o relatório. |
 
 ## Como funciona, em poucas linhas
 
@@ -157,6 +174,16 @@ pip install -e ".[dev]"
 pytest                    # rapido e offline (79 testes)
 pytest -m integracao      # usa Chrome e o site publico the-internet.herokuapp.com (precisa de internet)
 ```
+
+Para ver o Curador funcionando num site público de prática, com localizadores errados de propósito
+(só digita um valor de teste, não faz login):
+
+```bash
+curador exemplos/demo_site_publico.py        # sem LLM: cura o que a semelhança resolve e para no resto
+curador --contexto "Página de login de teste" exemplos/demo_site_publico.py   # com GROQ_API_KEY ou GEMINI_API_KEY
+```
+
+Depois abra `curador_relatorio/relatorio.html`.
 
 Os testes de integração só digitam um valor de teste num campo; nenhum faz login. Se o Chrome
 não iniciar, eles são pulados, e `CURADOR_TESTE_CHROME` aponta um `chrome.exe` específico
